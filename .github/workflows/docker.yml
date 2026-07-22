@@ -21,8 +21,13 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      # The media tests shell out to ffmpeg; it is preinstalled on this runner.
-      - run: ffmpeg -version
+      # The media tests shell out to ffmpeg, and skip themselves without it —
+      # so install it rather than let the useful tests quietly disappear.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version | head -1
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

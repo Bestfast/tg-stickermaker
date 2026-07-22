@@ -115,7 +115,8 @@ attached to it.
 env-array format, the emoji argument parser, the SQLite layer, and callback
 round-tripping. Three of the tests drive the real ffmpeg to check that converted
 media actually satisfies Telegram's rules — VP9/WEBM, 512 px on the long side,
-≤ 3 s, no audio, under the size caps. They skip themselves if ffmpeg is absent.
+≤ 3 s, no audio, under the size caps. They skip themselves if ffmpeg is absent,
+so CI installs it explicitly.
 
 What tests cannot cover is the Telegram API itself: creating a pack owned by the
 founder, the 120-sticker overflow, and the "founder never pressed Start" error
