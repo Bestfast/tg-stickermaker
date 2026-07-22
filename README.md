@@ -63,7 +63,7 @@ Log level comes from `RUST_LOG` (default `info`).
 
 ```bash
 docker run -d --name stickerbot --restart unless-stopped \
-  -v ./data:/data \
+  -v stickerbot-data:/data \
   -e STICKERBOT_BOT_TOKEN=123456789:AA-your-token-here \
   -e STICKERBOT_ALLOWED_GROUPS="[-1001234567890]" \
   ghcr.io/bestfast/tg-stickermaker:latest
@@ -71,7 +71,18 @@ docker run -d --name stickerbot --restart unless-stopped \
 
 The image is multi-arch (amd64 + arm64) and carries its own ffmpeg. The SQLite
 database in `/data` holds granted sticker rights and pack numbering — keep the
-volume and the bot picks up where it left off.
+volume and the bot picks up where it left off. The database file itself is
+created on first run; nothing needs to be seeded.
+
+`/data` is a **named volume** on purpose. The container runs as an unprivileged
+user (uid 10001) and docker copies that ownership into a fresh named volume,
+whereas a host directory arrives owned by whoever created it and the bot then
+fails at startup with `unable to open database file` / `Error code 14`. If you
+would rather bind-mount a host path, hand it to that user first:
+
+```bash
+mkdir -p ./data && sudo chown 10001:10001 ./data
+```
 
 Or with the bundled [`docker-compose.yml`](docker-compose.yml):
 

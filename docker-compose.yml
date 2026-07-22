@@ -13,8 +13,12 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
 
     # Holds the SQLite database: granted sticker rights and pack numbering.
+    # A named volume rather than a bind mount, because docker seeds it from the
+    # image's /data and so gets the ownership right for the non-root user the
+    # container runs as. A host directory would come in owned by root (or by
+    # whoever created it) and SQLite could not create the file.
     volumes:
-      - ./data:/data
+      - stickerbot-data:/data
 
     # Long polling only, so no ports are published.
     logging:
@@ -22,3 +26,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  stickerbot-data:

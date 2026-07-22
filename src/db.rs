@@ -12,6 +12,36 @@ pub struct Db {
     conn: Mutex<Connection>,
 }
 
+/// A blank database file is created on demand, so the usual reason SQLite
+/// refuses to open one ("error code 14") is that its directory is not writable —
+/// most often a docker bind mount owned by the host user rather than by the
+/// unprivileged user inside the container. Say so, because SQLite does not.
+fn open_failure_context(path: &Path) -> String {
+    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let mut msg = format!("opening database {}", path.display());
+    if !dir_is_writable(dir) {
+        msg.push_str(&format!(
+            "; {} is not writable by this process — if it is a mounted host \
+             directory, `chown 10001:10001` it, or use a named volume instead",
+            dir.display()
+        ));
+    }
+    msg
+}
+
+/// Probes by creating a file, since permission bits alone do not account for
+/// ownership, ACLs, or a read-only mount.
+fn dir_is_writable(dir: &Path) -> bool {
+    let probe = dir.join(".stickerbot-write-probe");
+    match std::fs::File::create(&probe) {
+        Ok(_) => {
+            let _ = std::fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 impl Db {
     pub fn open(path: &Path) -> Result<Self> {
         if let Some(parent) = path.parent()
@@ -21,8 +51,7 @@ impl Db {
                 .with_context(|| format!("creating database directory {}", parent.display()))?;
         }
 
-        let conn = Connection::open(path)
-            .with_context(|| format!("opening database {}", path.display()))?;
+        let conn = Connection::open(path).with_context(|| open_failure_context(path))?;
         let db = Self {
             conn: Mutex::new(conn),
         };
@@ -127,6 +156,22 @@ impl Db {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opening_a_missing_path_creates_the_file_and_its_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("nested/stickerbot.db");
+
+        let db = Db::open(&path).unwrap();
+        assert!(path.exists());
+        // Migrations ran, so the schema is usable straight away.
+        assert_eq!(db.pack_idx(-100).unwrap(), 1);
+
+        // Reopening keeps what was there.
+        drop(db);
+        let db = Db::open(&path).unwrap();
+        assert_eq!(db.bump_pack_idx(-100).unwrap(), 2);
+    }
 
     #[test]
     fn chosen_users_toggle_on_and_off() {
