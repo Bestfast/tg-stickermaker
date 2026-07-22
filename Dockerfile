@@ -19,6 +19,11 @@ RUN touch src/main.rs && cargo build --release
 
 FROM debian:bookworm-slim AS runtime
 
+# Links the GHCR package to the repository, so it inherits the repo's
+# visibility and permissions instead of needing to be wired up by hand.
+LABEL org.opencontainers.image.source="https://github.com/Bestfast/tg-stickermaker"
+LABEL org.opencontainers.image.description="Telegram bot that adds replied-to media to a group's sticker pack"
+
 # ffmpeg/ffprobe do the video sticker conversion; ca-certificates is needed for
 # HTTPS to the Telegram API.
 RUN apt-get update \
