@@ -1,0 +1,24 @@
+services:
+  stickerbot:
+    image: ghcr.io/bestfast/tg-stickermaker:latest
+    container_name: stickerbot
+    restart: unless-stopped
+
+    # Values come from a .env file next to this one — copy .env.example.
+    # The `:?` entries make compose refuse to start rather than run a bot that
+    # would silently ignore every group.
+    environment:
+      STICKERBOT_BOT_TOKEN: ${STICKERBOT_BOT_TOKEN:?set STICKERBOT_BOT_TOKEN in .env}
+      STICKERBOT_ALLOWED_GROUPS: ${STICKERBOT_ALLOWED_GROUPS:?set STICKERBOT_ALLOWED_GROUPS in .env}
+      RUST_LOG: ${RUST_LOG:-info}
+
+    # Holds the SQLite database: granted sticker rights and pack numbering.
+    volumes:
+      - ./data:/data
+
+    # Long polling only, so no ports are published.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -66,26 +66,22 @@ docker run -d --name stickerbot --restart unless-stopped \
   -v ./data:/data \
   -e STICKERBOT_BOT_TOKEN=123456789:AA-your-token-here \
   -e STICKERBOT_ALLOWED_GROUPS="[-1001234567890]" \
-  ghcr.io/OWNER/stickerbot:latest
+  ghcr.io/bestfast/tg-stickermaker:latest
 ```
 
 The image is multi-arch (amd64 + arm64) and carries its own ffmpeg. The SQLite
 database in `/data` holds granted sticker rights and pack numbering — keep the
 volume and the bot picks up where it left off.
 
-`docker compose`:
+Or with the bundled [`docker-compose.yml`](docker-compose.yml):
 
-```yaml
-services:
-  stickerbot:
-    image: ghcr.io/OWNER/stickerbot:latest
-    restart: unless-stopped
-    environment:
-      STICKERBOT_BOT_TOKEN: 123456789:AA-your-token-here
-      STICKERBOT_ALLOWED_GROUPS: "[-1001234567890]"
-    volumes:
-      - ./data:/data
+```bash
+cp .env.example .env    # then edit it
+docker compose up -d
 ```
+
+Compose reads the token and allowlist from `.env`, and refuses to start if
+either is missing. `.env` is gitignored — keep it that way.
 
 The bot uses long polling, so it needs no inbound port and no public hostname.
 
