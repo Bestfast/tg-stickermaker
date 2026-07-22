@@ -35,7 +35,7 @@ pub struct PendingTrim {
     pub chat_id: ChatId,
     pub chat_title: Option<String>,
     pub requester: UserId,
-    pub emoji: String,
+    pub emojis: Vec<String>,
     created: Instant,
 }
 
@@ -54,7 +54,7 @@ impl PendingTrims {
         chat_id: ChatId,
         chat_title: Option<String>,
         requester: UserId,
-        emoji: String,
+        emojis: Vec<String>,
     ) -> u64 {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let mut entries = self.lock();
@@ -66,7 +66,7 @@ impl PendingTrims {
                 chat_id,
                 chat_title,
                 requester,
-                emoji,
+                emojis,
                 created: Instant::now(),
             },
         );
@@ -220,7 +220,7 @@ async fn trim_and_add(bot: &Bot, state: &AppState, me: &Me, job: &PendingTrim) -
         job.chat_title.as_deref(),
         &sticker,
         media::MediaKind::Video.sticker_format(),
-        &job.emoji,
+        &job.emojis,
     )
     .await
 }
@@ -232,7 +232,7 @@ pub async fn prompt(
     msg: &Message,
     file_id: FileId,
     requester: UserId,
-    emoji: String,
+    emojis: Vec<String>,
     duration: f64,
 ) -> Result<()> {
     let id = state.pending.insert(
@@ -240,7 +240,7 @@ pub async fn prompt(
         msg.chat.id,
         msg.chat.title().map(str::to_owned),
         requester,
-        emoji,
+        emojis,
     );
 
     bot.send_message(
@@ -267,7 +267,7 @@ mod tests {
             ChatId(-100),
             Some("Group".to_owned()),
             UserId(7),
-            "🤖".to_owned(),
+            vec!["🤖".to_owned()],
         )
     }
 
@@ -304,7 +304,7 @@ mod tests {
 
         let job = pending.get(id).expect("job should be retrievable");
         assert_eq!(job.requester, UserId(7));
-        assert_eq!(job.emoji, "🤖");
+        assert_eq!(job.emojis, ["🤖"]);
 
         pending.remove(id);
         assert!(pending.get(id).is_none());

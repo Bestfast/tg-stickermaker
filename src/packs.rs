@@ -68,16 +68,17 @@ pub async fn add_sticker(
     bot_username: &str,
     sticker_path: &Path,
     format: StickerFormat,
-    emoji: &str,
+    emojis: &[String],
 ) -> Result<String> {
     let title = pack_title(chat_title, founder);
     let mut idx = db.pack_idx(chat_id.0)?;
 
     // Build a fresh InputSticker per attempt: each request consumes the file.
+    // Telegram wants one emoji per list entry, not one string holding several.
     let make_sticker = || InputSticker {
         sticker: InputFile::file(sticker_path),
         format: format.clone(),
-        emoji_list: vec![emoji.to_owned()],
+        emoji_list: emojis.to_vec(),
         mask_position: None,
         keywords: vec![],
     };

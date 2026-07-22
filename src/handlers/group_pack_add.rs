@@ -10,7 +10,7 @@ use teloxide::{
 };
 
 use crate::{
-    emoji::parse_emoji_arg,
+    emoji::{self, parse_emoji_arg},
     handlers::{HandlerResult, trim_callback},
     media::{self, MAX_VIDEO_SECONDS, MediaKind},
     packs,
@@ -84,7 +84,7 @@ async fn run(bot: &Bot, msg: &Message, args: &str, state: &AppState, me: &Me) ->
              sticker",
         )?;
 
-    let emoji = parse_emoji_arg(args);
+    let emojis = parse_emoji_arg(args);
     let dir = tempfile::tempdir().context("creating a temporary directory")?;
     let downloaded = media::download(bot, source.file_id.clone(), dir.path()).await?;
 
@@ -93,7 +93,7 @@ async fn run(bot: &Bot, msg: &Message, args: &str, state: &AppState, me: &Me) ->
         MediaKind::Video => {
             let duration = media::probe_duration(&state.config, &downloaded).await?;
             if duration > MAX_VIDEO_SECONDS {
-                trim_callback::prompt(bot, state, msg, source.file_id, sender.id, emoji, duration)
+                trim_callback::prompt(bot, state, msg, source.file_id, sender.id, emojis, duration)
                     .await?;
                 return Ok(Outcome::AwaitingTrim);
             }
@@ -109,7 +109,7 @@ async fn run(bot: &Bot, msg: &Message, args: &str, state: &AppState, me: &Me) ->
         msg.chat.title(),
         &sticker,
         source.kind.sticker_format(),
-        &emoji,
+        &emojis,
     )
     .await?;
     Ok(Outcome::Added(text))
@@ -127,7 +127,7 @@ pub async fn add_converted_sticker(
     chat_title: Option<&str>,
     sticker_path: &std::path::Path,
     format: StickerFormat,
-    emoji: &str,
+    emojis: &[String],
 ) -> Result<String> {
     let founder = state.admins.founder(bot, chat_id).await?.context(
         "I could not work out who created this group, so I don't know who should own the pack",
@@ -142,9 +142,13 @@ pub async fn add_converted_sticker(
         me.username(),
         sticker_path,
         format,
-        emoji,
+        emojis,
     )
     .await?;
 
-    Ok(format!("✅ Added as {emoji} to {}", packs::pack_url(&name)))
+    Ok(format!(
+        "✅ Added as {} to {}",
+        emoji::render(emojis),
+        packs::pack_url(&name)
+    ))
 }
