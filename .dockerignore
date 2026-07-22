@@ -1,0 +1,11 @@
+target/
+data/
+.git/
+.github/
+*.db
+config.toml
+Dockerfile*
+.dockerignore
+dev.sh
+README.md
+PLAN.md

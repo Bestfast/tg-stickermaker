@@ -1,0 +1,18 @@
+# Copy to config.toml and fill in. Every key can also be set as an environment
+# variable with a STICKERBOT_ prefix, which takes precedence over this file —
+# so a container can be configured entirely through the environment.
+
+# From @BotFather.  (env: STICKERBOT_BOT_TOKEN)
+bot_token = "123456789:AA-your-token-here"
+
+# Chat IDs the bot will act in; anything else is ignored silently. Supergroup
+# IDs are negative and usually start with -100.  (env: STICKERBOT_ALLOWED_GROUPS,
+# as "[-1001234567890,-1009876543210]")
+allowed_groups = [-1001234567890]
+
+# Where the SQLite database lives.  (env: STICKERBOT_DB_PATH)
+db_path = "/data/stickerbot.db"
+
+# Only needed if these are not on PATH.
+# ffmpeg_path = "/usr/bin/ffmpeg"
+# ffprobe_path = "/usr/bin/ffprobe"

@@ -1,0 +1,20 @@
+# Development toolchain image: Rust + clippy/rustfmt + ffmpeg.
+# Used by ./dev.sh so that no Rust toolchain has to be installed on the host.
+FROM rust:1-slim-bookworm
+
+RUN rustup component add clippy rustfmt
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ffmpeg \
+        pkg-config \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# CARGO_HOME and the target dir are mounted as named volumes by dev.sh so that
+# the container can run as the host user without root-owned files appearing in
+# the bind-mounted source tree.
+ENV CARGO_HOME=/cargo
+ENV CARGO_TARGET_DIR=/target
+
+WORKDIR /work
